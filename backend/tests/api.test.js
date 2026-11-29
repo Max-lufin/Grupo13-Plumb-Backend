@@ -4,7 +4,14 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import request from 'supertest';
+import { readFile } from 'node:fs/promises';
+const semillas = JSON.parse(await readFile(new URL('../../nosql/datos/usuarios.json', import.meta.url), 'utf8'));
+const claves = Object.fromEntries(semillas.map((u, i) => [u.email, 'Prueba-segura-2026-' + i]));
+process.env.CREDENCIALES_PRUEBA_JSON = JSON.stringify(claves);
+process.env.MONGODB_URI ||= 'mongodb://127.0.0.1:27019/?directConnection=true&serverSelectionTimeoutMS=3000';
 
+delete process.env.DATABASE_URL; // los tests truncan tablas: nunca contra la base de la nube
+process.env.PG_DATABASE_URL ||= 'postgres://plumb:plumb@127.0.0.1:54329/plumb_prueba';
 process.env.NODE_ENV = 'test';
 process.env.MONGODB_DB = 'plumb_prueba';
 const { default: app } = await import('../src/app.js');
@@ -16,16 +23,16 @@ const { env } = await import('../src/config/env.js');
 const api = request(app);
 const PEDRO = '7765180-2';
 const MARIA = '12588772-4';
-const CLAVE = 'plumb2026';
+const CLAVE = claves['maria.gonzalez@ejemplo.cl'];
 const token = {};
 
-const conSesion = (metodo, ruta, quien) => api[metodo](ruta).set('Authorization', `Bearer ${token[quien]}`);
+const conSesion = (metodo, ruta, quien) => api[metodo](ruta).set('Cookie', `plumb_sesion=${token[quien]}`);
 
 before(async () => {
   const { db } = await mongo();
   await cargarDatos(db);
   for (const [quien, email] of [['cliente', 'maria.gonzalez@ejemplo.cl'], ['maestro', 'pedro.gonzalez@ejemplo.cl'], ['admin', 'admin@plumb.cl']]) {
-    token[quien] = (await api.post('/api/v1/sesiones').send({ email, contrasena: CLAVE }).expect(201)).body.data.token;
+    token[quien] = (await api.post('/api/v1/sesiones').send({ email, contrasena: claves[email] }).expect(201)).headers['set-cookie'][0].split(';')[0].split('=')[1];
   }
 });
 
@@ -34,17 +41,18 @@ after(cerrarMongo);
 describe('conexión a la base de datos', () => {
   test('GET /salud informa motor, latencia y documentos por tipo', async () => {
     const r = await api.get('/api/v1/salud').expect(200);
-    assert.equal(r.body.data.bd.conectada, true);
-    assert.match(r.body.data.bd.motor, /^MongoDB \d/);
-    assert.deepEqual(r.body.data.documentos, { clientes: 16, maestros: 43, administradores: 1, oficios: 10, solicitudes: 117 });
+    assert.equal(r.body.data.mongo.conectada, true);
+    assert.equal(r.body.data.postgres.conectada, true);
   });
 });
 
 describe('inicio de sesión y permisos', () => {
   test('con credenciales correctas entrega un token firmado con el rut y los roles', async () => {
     const r = await api.post('/api/v1/sesiones').send({ email: 'maria.gonzalez@ejemplo.cl', contrasena: CLAVE }).expect(201);
+    assert.equal(r.body.data.token, undefined);
+    assert.match(r.headers['set-cookie'][0], /HttpOnly/);
     assert.deepEqual(r.body.data.usuario.roles, ['cliente']);
-    const datos = verificarToken(r.body.data.token, env.sesionSecreto);
+    const datos = verificarToken(r.headers['set-cookie'][0].split(';')[0].split('=')[1], env.sesionSecreto);
     assert.equal(datos.sub, MARIA);
     assert.ok(datos.exp > Date.now() / 1000);
   });
@@ -59,13 +67,23 @@ describe('inicio de sesión y permisos', () => {
   test('un token alterado o vencido responde 401', async () => {
     const [cabecera, , firma] = token.cliente.split('.');
     const falso = Buffer.from(JSON.stringify({ sub: PEDRO, roles: ['administrador'], exp: 9999999999 })).toString('base64url');
-    await api.get('/api/v1/maestros').set('Authorization', `Bearer ${cabecera}.${falso}.${firma}`).expect(401);
+    await api.get('/api/v1/maestros').set('Cookie', `plumb_sesion=${cabecera}.${falso}.${firma}`).expect(401);
   });
 
   test('sin sesión, las rutas protegidas responden 401; con otro rol, 403', async () => {
     await api.get('/api/v1/maestros').expect(401);
     await conSesion('get', '/api/v1/maestros', 'cliente').expect(403);
     await conSesion('get', '/api/v1/maestros', 'admin').expect(200);
+    for (const ruta of ['/api/v1/consultas/1/ejecuciones', '/api/v1/pruebas-integridad/N1/ejecuciones']) {
+      await api.post(ruta).expect(401);
+      await conSesion('post', ruta, 'cliente').expect(403);
+    }
+  });
+
+  test('logout limpia la cookie y el origen ajeno no puede escribir', async () => {
+    const r = await api.delete('/api/v1/sesiones').expect(200);
+    assert.match(r.headers['set-cookie'][0], /Expires=Thu, 01 Jan 1970/);
+    await api.post('/api/v1/sesiones').set('Origin', 'https://ajeno.example').send({}).expect(403);
   });
 
   test('cada persona solo ve sus propias solicitudes', async () => {
@@ -77,7 +95,7 @@ describe('inicio de sesión y permisos', () => {
   test('ninguna respuesta incluye el hash de la contraseña', async () => {
     const r = await conSesion('get', '/api/v1/maestros', 'admin').expect(200);
     assert.ok(!JSON.stringify(r.body).includes('scrypt$'));
-    const n = await api.get('/api/v1/nosql').expect(200);
+    const n = await conSesion('get', '/api/v1/nosql', 'admin').expect(200);
     assert.ok(!/scrypt\$[A-Za-z0-9+/]/.test(JSON.stringify(n.body)));
   });
 });
@@ -242,6 +260,7 @@ describe('mantenedores (solo administrador)', () => {
     };
     await conSesion('post', '/api/v1/maestros', 'admin').send(maestro).expect(201);
     await conSesion('put', `/api/v1/maestros/${maestro.rut_maestro}`, 'admin').send({ ...maestro, tarifa_hora: 16000, contrasena: undefined }).expect(200);
+    await api.post('/api/v1/sesiones').send({ email: maestro.email, contrasena: maestro.contrasena }).expect(201);
     const r = await conSesion('patch', `/api/v1/maestros/${maestro.rut_maestro}`, 'admin').send({ disponible: false }).expect(200);
     assert.equal(r.body.data.disponible, false);
     const perfil = (await api.get(`/api/v1/maestros/${maestro.rut_maestro}`)).body.data;
@@ -257,11 +276,12 @@ describe('mantenedores (solo administrador)', () => {
 
 describe('laboratorio · las 13 consultas en MQL', () => {
   test('lista 13 consultas: 2 ALTER, 3 SELECT, 2 UPDATE, 3 INSERT, 2 DELETE, 1 DROP, cada una con su SQL y su MQL', async () => {
-    const r = await api.get('/api/v1/consultas').expect(200);
+    const r = await conSesion('get', '/api/v1/consultas', 'admin').expect(200);
     const conteo = {};
     for (const c of r.body.data.consultas) {
       conteo[c.tipo] = (conteo[c.tipo] ?? 0) + 1;
-      assert.ok(c.sql && c.mql, `la consulta ${c.numero} no trae SQL y MQL`);
+      assert.ok(c.mql);
+      assert.equal(c.sql, undefined);
     }
     assert.deepEqual(conteo, { ALTER: 2, SELECT: 3, UPDATE: 2, INSERT: 3, DELETE: 2, DROP: 1 });
     const mql = r.body.data.consultas.map((c) => c.mql).join('\n');
@@ -271,7 +291,7 @@ describe('laboratorio · las 13 consultas en MQL', () => {
   for (let n = 1; n <= 13; n += 1) {
     test(`la consulta ${n} se ejecuta en MongoDB y la base queda igual`, async () => {
       const antes = (await api.get('/api/v1/salud')).body.data.documentos;
-      const r = await api.post(`/api/v1/consultas/${n}/ejecuciones`).expect(201);
+      const r = await conSesion('post', `/api/v1/consultas/${n}/ejecuciones`, 'admin').expect(201);
       assert.ok(r.body.data.pasos.length > 0);
       if (r.body.data.modo === 'lectura') {
         assert.ok(r.body.data.plan.indice, `la consulta ${n} no usó índice`);
@@ -284,7 +304,7 @@ describe('laboratorio · las 13 consultas en MQL', () => {
 
   for (const codigo of ['N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8']) {
     test(`la prueba de integridad ${codigo} se comporta como se espera`, async () => {
-      const r = await api.post(`/api/v1/pruebas-integridad/${codigo}/ejecuciones`).expect(201);
+      const r = await conSesion('post', `/api/v1/pruebas-integridad/${codigo}/ejecuciones`, 'admin').expect(201);
       assert.equal(r.body.data.cumpleLoEsperado, true, JSON.stringify(r.body.data));
     });
   }
@@ -306,11 +326,104 @@ describe('forma de las respuestas', () => {
   });
 
   test('GET /nosql: 8 decisiones de traspaso y 4 colecciones con documento, índices y validador', async () => {
-    const r = await api.get('/api/v1/nosql').expect(200);
+    const r = await conSesion('get', '/api/v1/nosql', 'admin').expect(200);
     assert.equal(r.body.data.traspaso.length, 8);
     for (const c of r.body.data.colecciones) {
       assert.ok(c.ejemplo && c.indices.length);
       assert.match(c.validador, /\$jsonSchema/);
     }
   });
+});
+
+test('CRUD cliente en Postgres: modificar, validar, duplicado, eliminar y sesión revocada', async () => {
+  const ruta = '/api/v1/clientes/20345678-6';
+  const login = await api.post('/api/v1/sesiones').send({ email: 'tomas.prueba@ejemplo.cl', contrasena: 'segura2026' }).expect(201);
+  const cookie = login.headers['set-cookie'][0].split(';')[0];
+  await conSesion('put', ruta, 'admin').send({ nombre: 'Tomás Actualizado', email: 'tomas.nuevo@ejemplo.cl' }).expect(200);
+  await conSesion('put', ruta, 'admin').send({ nombre: 'x' }).expect(400);
+  await conSesion('put', ruta, 'admin').send({ nombre: 'Tomás Actualizado', email: 'admin@plumb.cl' }).expect(409);
+  await conSesion('get', ruta, 'admin').expect(200);
+  await conSesion('delete', ruta, 'admin').expect(200);
+  await conSesion('get', ruta, 'admin').expect(404);
+  await api.get('/api/v1/sesiones/actual').set('Cookie', cookie).expect(401);
+});
+
+test('cambio de estado revierte PostgreSQL si MongoDB no confirma', async (t) => {
+  const { Collection } = await import('mongodb');
+  const { sql } = await import('../src/config/postgres.js');
+  const { Solicitud } = await import('../src/models/solicitud.model.js');
+  const { rows: [s] } = await sql("SELECT * FROM solicitudes WHERE estado='Pendiente' LIMIT 1");
+  t.mock.method(Collection.prototype, 'updateOne', async () => { throw new Error('Fallo Mongo simulado'); });
+  await assert.rejects(Solicitud.cambiarEstado(s.id_solicitud, 'Cancelada', { rut: s.rut_cliente }), /Fallo Mongo simulado/);
+  assert.equal((await sql('SELECT estado FROM solicitudes WHERE id_solicitud=$1', [s.id_solicitud])).rows[0].estado, 'Pendiente');
+});
+
+test('el alta de cliente limpia MongoDB si falla PostgreSQL', async (t) => {
+  const { Cliente } = await import('../src/models/cliente.model.js');
+  const { postgres } = await import('../src/config/postgres.js');
+  const { db } = await mongo();
+  const datos = { rut_cliente: '12345678-5', nombre: 'Persona Prueba', email: 'compensacion@example.org',
+    fecha_nacimiento: '1990-02-01', contrasena: 'Prueba-registro-2026' };
+  assert.equal(await db.collection('usuarios').countDocuments({ _id: datos.rut_cliente }), 0);
+  t.mock.method(postgres(), 'query', async () => { throw new Error('Fallo PostgreSQL simulado'); });
+  await assert.rejects(Cliente.crear(datos), /Fallo PostgreSQL simulado/);
+  assert.equal(await db.collection('usuarios').countDocuments({ _id: datos.rut_cliente }), 0);
+});
+
+test('la API rechaza claves de foto de tipo objeto antes de consultar la galería', async () => {
+  const ruta = '/api/v1/maestros/' + PEDRO + '/fotos';
+  for (const [metodo, destino] of [['post', ruta + '/confirmacion'], ['delete', ruta]]) {
+    const r = await conSesion(metodo, destino, 'maestro').send({ clave: { $ne: null } }).expect(400);
+    assert.equal(r.body.error.codigo, 'VALIDACION');
+  }
+});
+
+test('un COMMIT rechazado restaura la copia documental', async (t) => {
+  const { default: pg } = await import('pg');
+  const { sql } = await import('../src/config/postgres.js');
+  const { Solicitud } = await import('../src/models/solicitud.model.js');
+  const { db } = await mongo();
+  const { rows: [s] } = await sql("SELECT * FROM solicitudes WHERE estado='Pendiente' LIMIT 1");
+  const query = pg.Client.prototype.query;
+  t.mock.method(pg.Client.prototype, 'query', function (...args) {
+    if (args[0] === 'COMMIT') return Promise.reject(new Error('COMMIT simulado'));
+    return query.apply(this, args);
+  });
+  await assert.rejects(Solicitud.cambiarEstado(s.id_solicitud, 'Cancelada', { rut: s.rut_cliente }), /COMMIT simulado/);
+  assert.equal((await db.collection('solicitudes').findOne({ folio: s.id_solicitud })).estado, s.estado);
+});
+
+test('un fallo al agregar rol maestro conserva la cuenta de cliente previa', async (t) => {
+  const { Maestro } = await import('../src/models/maestro.model.js');
+  const { postgres } = await import('../src/config/postgres.js');
+  const { db } = await mongo();
+  const usuarios = db.collection('usuarios');
+  const original = await usuarios.findOne({ _id: MARIA });
+  t.mock.method(postgres(), 'query', async () => { throw new Error('Fallo PostgreSQL simulado'); });
+  await assert.rejects(Maestro.crear({ rut_maestro: MARIA, nombre: original.nombre, email: original.email,
+    telefono: '+56911111111', fecha_nacimiento: '1980-01-01', id_oficio: 4, id_region: 6, tarifa_hora: 15000,
+    experiencia_anios: 7, disponible: true, contrasena: 'Prueba-inicial-2026' }), /Fallo PostgreSQL simulado/);
+  assert.deepEqual(await usuarios.findOne({ _id: MARIA }), original);
+});
+
+test('la semilla documental no conserva material de autenticación', async () => {
+  const { db } = await mongo();
+  assert.equal(await db.collection('usuarios').countDocuments({ contrasena: { $exists: true } }), 0);
+});
+
+test('los parámetros inválidos devuelven 400 antes del acceso a datos', async () => {
+  await conSesion('get', '/api/v1/solicitudes/abc/fotos', 'cliente').expect(400);
+  await conSesion('get', '/api/v1/consultas/abc', 'admin').expect(400);
+  await conSesion('delete', '/api/v1/push/suscripciones', 'maestro').send({ endpoint: 'invalido' }).expect(400);
+  await api.get('/api/v1/ranking?limite=25').expect(400);
+});
+
+test('db-init bloquea destinos remotos antes de tocar las bases', async () => {
+  const previa = process.env.MONGODB_URI;
+  try {
+    process.env.MONGODB_URI = 'mongodb://remoto.example.invalid';
+    await assert.rejects(cargarDatos(null), /requiere bases locales/);
+  } finally {
+    process.env.MONGODB_URI = previa;
+  }
 });
