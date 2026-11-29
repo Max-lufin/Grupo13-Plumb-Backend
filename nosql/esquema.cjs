@@ -41,6 +41,7 @@ const perfilMaestro = {
       bsonType: 'object', required: ['numero', 'codigo', 'nombre'], additionalProperties: false,
       properties: { numero: entero(1, 16), codigo: texto(1, 4), nombre: texto(2, 60) },
     },
+    fotos: { bsonType: 'array', maxItems: 10, items: { bsonType: 'object', required: ['clave','tipo','tamano','confirmada'], additionalProperties: false, properties: { clave: texto(1,100), tipo: { enum: ['image/jpeg','image/png','image/webp'] }, tamano: entero(1,3145728), confirmada: { bsonType: 'bool' } } } },
     tarifa_hora: { ...entero(1), description: 'Precio por hora en pesos' },
     experiencia_anios: entero(0, 60),
     disponible: { bsonType: 'bool' },
@@ -75,7 +76,7 @@ const COLECCIONES = {
   usuarios: {
     validador: {
       bsonType: 'object',
-      required: ['_id', 'nombre', 'email', 'fecha_nacimiento', 'contrasena', 'roles', 'fecha_registro'],
+      required: ['_id', 'nombre', 'email', 'fecha_nacimiento', 'roles', 'fecha_registro'],
       additionalProperties: false,
       properties: {
         _id: { bsonType: 'string', pattern: RUT, description: 'RUT: clave natural y única' },
@@ -83,7 +84,6 @@ const COLECCIONES = {
         email: { bsonType: 'string', pattern: EMAIL, maxLength: 120 },
         telefono: { bsonType: ['string', 'null'], pattern: '^\\+569[0-9]{8}$' },
         fecha_nacimiento: { bsonType: 'date' },
-        contrasena: { bsonType: 'string', pattern: '^scrypt\\$', description: 'Hash scrypt con sal; nunca la contraseña' },
         roles: { bsonType: 'array', minItems: 1, uniqueItems: true, items: { enum: ROLES } },
         fecha_registro: { bsonType: 'date' },
         maestro: perfilMaestro,
