@@ -1,3 +1,4 @@
+import { guardarUsuario, sql } from '../config/postgres.js';
 import { coleccion } from '../config/mongo.js';
 import { conflicto, reglaDeNegocio } from '../utils/http.js';
 import { aDia, aFecha, esMayorDeEdad } from './reglas.js';
@@ -11,19 +12,31 @@ const ficha = (u) => ({
 export const Cliente = {
   // Lista para el administrador, con cuántas solicitudes tiene cada cliente.
   async listar() {
-    const usuarios = await coleccion('usuarios');
-    return usuarios.aggregate([
-      { $match: { roles: 'cliente' } },
-      { $lookup: { from: 'solicitudes', localField: '_id', foreignField: 'cliente._id', as: 's', pipeline: [{ $project: { _id: 1 } }] } },
-      { $project: { _id: 0, rut_cliente: '$_id', nombre: 1, email: 1, total_solicitudes: { $size: '$s' } } },
-      { $sort: { nombre: 1 } },
-    ], { collation: { locale: 'es' } }).toArray();
+    return (await sql(`SELECT u.rut AS rut_cliente,u.nombre,u.email,count(s.id_solicitud)::int AS total_solicitudes
+      FROM usuarios u LEFT JOIN solicitudes s ON s.rut_cliente=u.rut WHERE 'cliente'=ANY(u.roles)
+      GROUP BY u.rut ORDER BY u.nombre`)).rows;
   },
-
   async buscar(rut) {
+    const { rows: [u] } = await sql("SELECT rut AS rut_cliente,nombre,email,telefono,fecha_nacimiento,fecha_registro FROM usuarios WHERE rut=$1 AND 'cliente'=ANY(roles)", [rut]);
+    return u ? { ...u, fecha_nacimiento: aDia(u.fecha_nacimiento) } : null;
+  },
+  async actualizar(rut, d) {
+    const actual = await this.buscar(rut);
+    if (!actual) return null;
+    const { rows: [u] } = await sql("UPDATE usuarios SET nombre=$1,email=$2,telefono=$3 WHERE rut=$4 AND 'cliente'=ANY(roles) RETURNING rut", [d.nombre,d.email,d.telefono ?? null,rut]);
     const usuarios = await coleccion('usuarios');
-    const u = await usuarios.findOne({ _id: rut, roles: 'cliente' }, { projection: { contrasena: 0, maestro: 0 } });
-    return u ? ficha(u) : null;
+    await usuarios.updateOne({ _id: rut }, { $set: { nombre: d.nombre,email: d.email,telefono: d.telefono ?? null } });
+    return this.buscar(u.rut);
+  },
+  async eliminar(rut) {
+    const { rows: [u] } = await sql("DELETE FROM usuarios WHERE rut=$1 AND roles=ARRAY['cliente']::text[] RETURNING rut AS rut_cliente", [rut]);
+    if (!u) {
+      if (await this.buscar(rut)) throw conflicto('La cuenta tiene otros roles.');
+      return null;
+    }
+    const usuarios = await coleccion('usuarios');
+    await usuarios.deleteOne({ _id: rut });
+    return u;
   },
 
   // Solo mayores de 18 años. Se valida aquí (422 con mensaje claro) y además
@@ -40,10 +53,17 @@ export const Cliente = {
     }
     const doc = {
       _id: d.rut_cliente, nombre: d.nombre, email: d.email, telefono: d.telefono ?? null,
-      fecha_nacimiento: aFecha(d.fecha_nacimiento), contrasena: await Usuario.hashContrasena(d.contrasena),
+      fecha_nacimiento: aFecha(d.fecha_nacimiento),
       roles: ['cliente'], fecha_registro: new Date(),
     };
+    const hash = await Usuario.hashContrasena(d.contrasena);
     await usuarios.insertOne(doc);
+    try {
+      await guardarUsuario(doc, hash);
+    } catch (error) {
+      await usuarios.deleteOne({ _id: doc._id });
+      throw error;
+    }
     return { rut_cliente: doc._id, nombre: doc.nombre, fecha_registro: doc.fecha_registro };
   },
 };

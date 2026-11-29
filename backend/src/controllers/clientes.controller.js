@@ -21,3 +21,17 @@ export async function crear(req, res) {
   const datos = validar(esquemas.clienteNuevo, req.body);
   res.status(201).json(ok(await Cliente.crear(datos)));
 }
+
+export async function actualizar(req, res) {
+  const rut = validar(esquemas.rut, req.params.rut);
+  const datos = validar(esquemas.clienteCambios, req.body);
+  const cliente = await Cliente.actualizar(rut, datos);
+  if (!cliente) throw noEncontrado('El cliente no existe.');
+  res.json(ok(cliente));
+}
+export async function eliminar(req, res) {
+  const rut = validar(esquemas.rut, req.params.rut);
+  const cliente = await Cliente.eliminar(rut);
+  if (!cliente) throw noEncontrado('El cliente no existe.');
+  res.json(ok(cliente));
+}

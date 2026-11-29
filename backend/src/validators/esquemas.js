@@ -80,6 +80,10 @@ const vacioAUndefined = (v) => (v === '' || v === undefined ? undefined : v);
 
 export const esquemas = {
   rut,
+  claveFoto: z.object({ clave: z.string().regex(/^fotos\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/) }),
+  limiteRanking: entero('El límite', 1, 24),
+  endpointPush: z.object({ endpoint: z.string().url().max(2048) }),
+  codigoIntegridad: z.string().regex(/^N[1-9][0-9]*$/i).transform(codigo => codigo.toUpperCase()),
 
   clienteNuevo: z.object({
     rut_cliente: rut,
@@ -89,6 +93,8 @@ export const esquemas = {
     fecha_nacimiento: fecha('La fecha de nacimiento'),
     contrasena,
   }),
+
+  clienteCambios: z.object({ nombre: texto('El nombre', 3, 120), email, telefono: telefono.nullable().optional() }),
 
   inicioSesion: z.object({
     email,
@@ -124,6 +130,7 @@ export const esquemas = {
   }),
 
   solicitudNueva: z.object({
+    comuna: texto('La comuna', 2, 100).optional(),
     rut_cliente: rut,
     rut_maestro: rut,
     descripcion: texto('La descripción del trabajo', 15, 1000),
