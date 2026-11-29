@@ -7,7 +7,7 @@
     "fecha_nacimiento": {
       "$date": "1980-04-02T00:00:00Z"
     },
-    "contrasena": "scrypt$<sal>$<hash>",
+
     "roles": [
       "maestro"
     ],
@@ -78,7 +78,7 @@
     "fecha_nacimiento": {
       "$date": "1980-01-14T00:00:00Z"
     },
-    "contrasena": "scrypt$<sal>$<hash>",
+
     "roles": [
       "cliente"
     ],
