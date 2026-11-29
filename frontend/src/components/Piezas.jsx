@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { Children, cloneElement, isValidElement, useEffect, useId, useRef } from 'react';
 import { nota } from '../utils/formato.js';
 
 export function Logo({ grande = false }) {
@@ -39,17 +39,7 @@ export function Reputacion({ promedio, total }) {
   );
 }
 
-const CLASE_ESTADO = {
-  Pendiente: 'pendiente',
-  Aceptada: 'aceptada',
-  Rechazada: 'rechazada',
-  Finalizada: 'finalizada',
-  Cancelada: 'cancelada',
-};
-
-export function Timbre({ estado, grande = false }) {
-  return <span className={`timbre timbre--${CLASE_ESTADO[estado]}${grande ? ' timbre--grande' : ''}`}>{estado}</span>;
-}
+export { Insignia as Timbre } from './ControlesSolicitud.jsx';
 
 export function Disponibilidad({ disponible }) {
   return (
@@ -77,7 +67,8 @@ export function CajaError({ error, alReintentar }) {
 }
 
 // Envoltura de <dialog> nativo: atrapa el foco y se cierra con Esc.
-export function Dialogo({ abierto, alCerrar, titulo, children, ancho = 640 }) {
+export function Dialogo({ abierto, alCerrar, titulo, descripcion, children, ancho = 640 }) {
+  const id = useId();
   const ref = useRef(null);
 
   useEffect(() => {
@@ -94,15 +85,17 @@ export function Dialogo({ abierto, alCerrar, titulo, children, ancho = 640 }) {
       style={{ '--ancho-dialogo': `${ancho}px` }}
       onClose={alCerrar}
       onClick={(e) => e.target === ref.current && alCerrar()}
-      aria-labelledby="dialogo-titulo"
+      aria-labelledby={id}
+      aria-describedby={descripcion ? id + "-descripcion" : undefined}
     >
       <div className="dialogo__cuerpo">
         <header className="dialogo__cabecera">
-          <h2 id="dialogo-titulo">{titulo}</h2>
+          <h2 id={id}>{titulo}</h2>
           <button type="button" className="dialogo__cerrar" onClick={alCerrar} aria-label="Cerrar">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2.2" /></svg>
           </button>
         </header>
+        {descripcion && <p id={id + "-descripcion"}>{descripcion}</p>}
         {abierto && children}
       </div>
     </dialog>
@@ -116,7 +109,11 @@ export function Campo({ etiqueta, requerido, ayuda, error, id, children }) {
         {etiqueta}
         {requerido && <span className="campo__requerido" aria-hidden="true">*</span>}
       </label>
-      {children}
+      {Children.map(children, hijo => {
+        if (!isValidElement(hijo) || hijo.props.id !== id || (!error && !ayuda)) return hijo;
+        const descripcion = [hijo.props['aria-describedby'], id + (error ? '-error' : '-ayuda')].filter(Boolean).join(' ');
+        return cloneElement(hijo, { 'aria-describedby': descripcion });
+      })}
       {error ? (
         <span className="campo__error" id={`${id}-error`}>{error}</span>
       ) : (
