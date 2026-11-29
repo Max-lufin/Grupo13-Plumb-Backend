@@ -1,3 +1,5 @@
+import CampoComuna from '../components/CampoComuna.jsx';
+import { ElegirFotos, GaleriaFotos, subirFotos } from '../components/Fotos.jsx';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { api } from '../api/cliente.js';
@@ -13,20 +15,24 @@ function OrdenDeTrabajo({ maestro }) {
   const { pathname } = useLocation();
   const avisar = useAvisar();
   const navegar = useNavigate();
-  const [datos, setDatos] = useState({ descripcion: '', direccion: '', fecha_servicio: sumarDias(hoyISO(), 2) });
+  const [datos, setDatos] = useState({ descripcion: '', direccion: '', fecha_servicio: sumarDias(hoyISO(), 2), comuna: '' });
   const [errores, setErrores] = useState({});
   const [enviando, setEnviando] = useState(false);
   const [emitida, setEmitida] = useState(null);
+  const [archivos, setArchivos] = useState([]);
+  const [errorFotos,setErrorFotos] = useState('');
 
   const poner = (campo) => (e) => setDatos((d) => ({ ...d, [campo]: e.target.value }));
 
   const enviar = async (e) => {
     e.preventDefault();
     if (!cliente) return;
+    if(datos.comuna.trim().length<2) return setErrores({general:'Indica la comuna del trabajo.'});
     setEnviando(true);
     setErrores({});
     try {
       const r = await api.crearSolicitud({ ...datos, rut_maestro: maestro.rut_maestro });
+      if(archivos.length) { try { await subirFotos(`/solicitudes/${r.data.id_solicitud}/fotos`,archivos); } catch(e) {setErrorFotos(`Solicitud creada. No se pudieron subir todas las fotos: ${e.message}`);} }
       setEmitida(r.data);
       avisar(`Solicitud ${folio(r.data.id_solicitud)} enviada a ${maestro.nombre}.`);
     } catch (error) {
@@ -44,6 +50,8 @@ function OrdenDeTrabajo({ maestro }) {
           <p className="orden__folio orden__folio--timbrado">{folio(emitida.id_solicitud)}</p>
         </header>
         <Timbre estado={emitida.estado} grande />
+        {errorFotos && <p role="alert">{errorFotos}</p>}
+        <GaleriaFotos ruta={`/solicitudes/${emitida.id_solicitud}/fotos`} editar maximo={3}/>
         <p>
           {maestro.nombre} recibió tu solicitud para el {fecha(datos.fecha_servicio)}. Cuando la acepte,
           verás el cambio de estado en tus solicitudes.
@@ -98,6 +106,8 @@ function OrdenDeTrabajo({ maestro }) {
             maxLength={1000} aria-invalid={Boolean(errores.descripcion)}
             placeholder="Ej.: gotea la llave del lavaplatos aunque esté cerrada." />
         </Campo>
+        <Campo etiqueta="Comuna" id="orden-comuna"><CampoComuna id="orden-comuna" value={datos.comuna} onChange={poner('comuna')} /></Campo>
+        <ElegirFotos archivos={archivos} cambiar={setArchivos}/>
         <Campo etiqueta="Dirección" requerido id="orden-direccion" error={errores.direccion}>
           <input id="orden-direccion" className="entrada" value={datos.direccion} onChange={poner('direccion')}
             maxLength={200} autoComplete="street-address" aria-invalid={Boolean(errores.direccion)}
@@ -120,6 +130,7 @@ function OrdenDeTrabajo({ maestro }) {
 
 export default function PerfilMaestro() {
   const { rut } = useParams();
+  const { usuario } = useSesion();
   const { datos: m, error, cargando, recargar } = usePeticion((s) => api.maestro(rut, s), [rut]);
   useTitulo(m ? `${m.nombre}, ${m.oficio.toLowerCase()}` : 'Perfil del maestro');
 
@@ -143,6 +154,7 @@ export default function PerfilMaestro() {
 
         {m.descripcion && <p className="perfil__descripcion">{m.descripcion}</p>}
         <p className="perfil__privacidad">El teléfono del maestro se comparte cuando acepta tu solicitud.</p>
+        <GaleriaFotos ruta={`/maestros/${rut}/fotos`} editar={usuario?.rut === rut && usuario.roles.includes('maestro')} titulo="Fotos de trabajos anteriores"/>
 
         <section className="resenas" aria-labelledby="titulo-resenas">
           <h2 id="titulo-resenas">Reseñas recientes</h2>
