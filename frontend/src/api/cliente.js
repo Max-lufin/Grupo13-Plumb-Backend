@@ -17,14 +17,8 @@ export class ErrorApi extends Error {
   }
 }
 
-// Token de la sesión actual. Lo fija el proveedor de sesión; si la API
-// responde que venció, se avisa para cerrar la sesión en la interfaz.
-let token = null;
 let alVencer = () => {};
-export function configurarSesion(nuevoToken, alVencerSesion) {
-  token = nuevoToken;
-  if (alVencerSesion) alVencer = alVencerSesion;
-}
+export function configurarSesion(callback) { alVencer = callback; }
 
 async function pedir(ruta, { metodo = 'GET', cuerpo, consulta, signal } = {}) {
   const url = new URL(BASE + ruta, window.location.origin);
@@ -36,9 +30,9 @@ async function pedir(ruta, { metodo = 'GET', cuerpo, consulta, signal } = {}) {
   try {
     respuesta = await fetch(url, {
       method: metodo,
+      credentials: 'include',
       headers: {
         ...(cuerpo ? { 'Content-Type': 'application/json' } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: cuerpo ? JSON.stringify(cuerpo) : undefined,
       signal,
@@ -49,7 +43,7 @@ async function pedir(ruta, { metodo = 'GET', cuerpo, consulta, signal } = {}) {
   }
 
   const json = await respuesta.json().catch(() => null);
-  if (respuesta.status === 401 && token && json?.error?.codigo === 'SESION_INVALIDA') alVencer();
+  if (respuesta.status === 401 && ['SESION_INVALIDA', 'SIN_SESION'].includes(json?.error?.codigo)) alVencer();
   if (!respuesta.ok || !json?.ok) {
     throw new ErrorApi(respuesta.status, json?.error ?? { mensaje: `La API respondió ${respuesta.status}.` });
   }
@@ -57,8 +51,16 @@ async function pedir(ruta, { metodo = 'GET', cuerpo, consulta, signal } = {}) {
 }
 
 export const api = {
-  salud: (signal) => pedir('/salud', { signal }),
+  fotosEstado: () => pedir('/fotos/estado'),
+  fotos: ruta => pedir(ruta),
+  prepararFoto: (ruta,cuerpo) => pedir(ruta,{ metodo:'POST',cuerpo }),
+  confirmarFoto: (ruta,clave) => pedir(`${ruta}/confirmacion`,{ metodo:'POST',cuerpo:{ clave } }),
+  quitarFoto: (ruta,clave) => pedir(ruta,{ metodo:'DELETE',cuerpo:{ clave } }),
+  pushEstado: () => pedir('/push/estado'),
+  pushGuardar: cuerpo => pedir('/push/suscripciones',{ metodo:'POST',cuerpo }),
+  pushEliminar: endpoint => pedir('/push/suscripciones',{ metodo:'DELETE',cuerpo:{ endpoint } }),
   iniciarSesion: (datos) => pedir('/sesiones', { metodo: 'POST', cuerpo: datos }),
+  cerrarSesion: () => pedir('/sesiones', { metodo: 'DELETE' }),
   sesionActual: (signal) => pedir('/sesiones/actual', { signal }),
   regiones: (signal) => pedir('/regiones', { signal }),
 
@@ -86,13 +88,4 @@ export const api = {
   cambiarEstado: (id, estado) => pedir(`/solicitudes/${id}`, { metodo: 'PATCH', cuerpo: { estado } }),
   eliminarSolicitud: (id) => pedir(`/solicitudes/${id}`, { metodo: 'DELETE' }),
   calificar: (id, datos) => pedir(`/solicitudes/${id}/calificacion`, { metodo: 'POST', cuerpo: datos }),
-
-  consultas: (signal) => pedir('/consultas', { signal }),
-  consulta: (numero, signal) => pedir(`/consultas/${numero}`, { signal }),
-  ejecutarConsulta: (numero) => pedir(`/consultas/${numero}/ejecuciones`, { metodo: 'POST' }),
-  probarIntegridad: (codigo) => pedir(`/pruebas-integridad/${codigo}/ejecuciones`, { metodo: 'POST' }),
-
-  nosql: (signal) => pedir('/nosql', { signal }),
 };
-
-export const URL_API = BASE.startsWith('http') ? BASE : `${window.location.origin}${BASE}`;
