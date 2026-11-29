@@ -1,3 +1,4 @@
+import { BotonAccion } from '../components/ControlesSolicitud.jsx';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '../api/cliente.js';
@@ -357,9 +358,9 @@ function Moderacion() {
                   <td>{s.cliente}<br /><span className="tabla__sub">para {s.maestro}</span></td>
                   <td>{s.descripcion}<br /><span className="tabla__sub">{fecha(s.fecha_servicio)}</span></td>
                   <td><Timbre estado={s.estado} /></td>
-                  <td>{s.puntuacion ? <span className="reputacion"><Estrella /> <strong>{s.puntuacion}</strong></span> : <span className="tabla__sub">Sin nota</span>}</td>
+                  <td className="sin-corte">{s.puntuacion ? <span className="reputacion"><Estrella /> <strong>{s.puntuacion}</strong></span> : <span className="tabla__sub">Sin nota</span>}</td>
                   <td className="tabla__acciones">
-                    <button type="button" className="boton boton--peligro boton--chico" onClick={() => setBorrando(s)}>Eliminar</button>
+                    <BotonAccion accion="Eliminar" variante="peligro" etiqueta={`Eliminar solicitud ${folio(s.id_solicitud)}`} onClick={() => setBorrando(s)} />
                   </td>
                 </tr>
               ))}

@@ -1,3 +1,6 @@
+import { GaleriaFotos } from '../components/Fotos.jsx';
+import AvisosPush from '../components/AvisosPush.jsx';
+import { BotonAccion } from '../components/ControlesSolicitud.jsx';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../api/cliente.js';
@@ -67,6 +70,7 @@ function FilaSolicitud({ s, vista, children }) {
           {s.fecha_servicio && <>trabajo para el {fecha(s.fecha_servicio)}</>}
         </p>
         <p className="solicitud__descripcion">{s.descripcion}</p>
+        <GaleriaFotos ruta={`/solicitudes/${s.id_solicitud}/fotos`} maximo={3}/>
         <p className="solicitud__meta">
           {s.direccion && <>{s.direccion}. </>}Enviada el {fechaYHora(s.fecha_solicitud)}.
         </p>
@@ -118,10 +122,11 @@ function ComoCliente() {
           {lista.datos.map((s) => (
             <FilaSolicitud key={s.id_solicitud} s={s} vista="cliente">
               {['Pendiente', 'Aceptada'].includes(s.estado) && (
-                <button type="button" className="boton boton--texto boton--chico" onClick={() => cancelar(s)}>Cancelar</button>
+                <BotonAccion accion="Cancelar" variante="peligro" etiqueta={`Cancelar solicitud ${folio(s.id_solicitud)}`}
+                  confirmacion={`¿Cancelar la solicitud ${folio(s.id_solicitud)}?`} onClick={() => cancelar(s)} />
               )}
               {s.estado === 'Finalizada' && !s.puntuacion && (
-                <button type="button" className="boton boton--chico" onClick={() => setCalificando(s)}>Calificar</button>
+                <BotonAccion accion="Calificar" etiqueta={`Calificar solicitud ${folio(s.id_solicitud)}`} onClick={() => setCalificando(s)} />
               )}
               {s.puntuacion && (
                 <span className="solicitud__nota" role="img" aria-label={`Calificaste ${s.puntuacion} de 5 estrellas`}>
@@ -167,6 +172,7 @@ function ComoMaestro() {
         Al aceptar una, el cliente ve tu teléfono.
       </p>
 
+      <AvisosPush />
       <h2 className="pestana__titulo">Por responder</h2>
       {pendientes.cargando && <Cargando />}
       {pendientes.error && <CajaError error={pendientes.error} alReintentar={pendientes.recargar} />}
@@ -175,25 +181,27 @@ function ComoMaestro() {
         <ul className="solicitudes">
           {pendientes.datos.map((s) => (
             <FilaSolicitud key={s.id_solicitud} s={{ ...s, estado: 'Pendiente' }} vista="maestro">
-              <button type="button" className="boton boton--chico"
-                onClick={() => cambiar(s, 'Aceptada', `Aceptaste la solicitud ${folio(s.id_solicitud)}.`)}>Aceptar</button>
-              <button type="button" className="boton boton--peligro boton--chico"
-                onClick={() => cambiar(s, 'Rechazada', `Rechazaste la solicitud ${folio(s.id_solicitud)}.`)}>Rechazar</button>
+              <BotonAccion accion="Aceptar" confirmacion={`¿Aceptar la solicitud ${folio(s.id_solicitud)}?`} etiqueta={`Aceptar solicitud ${folio(s.id_solicitud)}`}
+                onClick={() => cambiar(s, 'Aceptada', `Aceptaste la solicitud ${folio(s.id_solicitud)}.`)} />
+              <BotonAccion accion="Rechazar" variante="peligro" etiqueta={`Rechazar solicitud ${folio(s.id_solicitud)}`}
+                confirmacion={`¿Rechazar la solicitud ${folio(s.id_solicitud)}?`}
+                onClick={() => cambiar(s, 'Rechazada', `Rechazaste la solicitud ${folio(s.id_solicitud)}.`)} />
             </FilaSolicitud>
           ))}
         </ul>
       )}
 
       <h2 className="pestana__titulo">En curso</h2>
+      {aceptadas.cargando && <Cargando />}
+      {aceptadas.error && <CajaError error={aceptadas.error} alReintentar={aceptadas.recargar} />}
       {aceptadas.datos?.length === 0 && <p className="resultados__vacio">No hay trabajos aceptados en curso.</p>}
       {aceptadas.datos?.length > 0 && (
         <ul className="solicitudes">
           {aceptadas.datos.map((s) => (
             <FilaSolicitud key={s.id_solicitud} s={s} vista="maestro">
-              <button type="button" className="boton boton--chico"
-                onClick={() => cambiar(s, 'Finalizada', `Marcaste como terminado el trabajo ${folio(s.id_solicitud)}.`)}>
-                Marcar terminado
-              </button>
+              <BotonAccion accion="Finalizar" variante="secundario" etiqueta={`Finalizar solicitud ${folio(s.id_solicitud)}`}
+                confirmacion={`¿Marcar como finalizada la solicitud ${folio(s.id_solicitud)}?`}
+                onClick={() => cambiar(s, 'Finalizada', `Marcaste como terminado el trabajo ${folio(s.id_solicitud)}.`)} />
             </FilaSolicitud>
           ))}
         </ul>
