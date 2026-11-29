@@ -7,3 +7,7 @@ dist/
 despliegue/grupo13-plumb/
 *.log
 .DS_Store
+backend/.credenciales-prueba.local.json
+.vercel
+.env*
+.wrangler/
