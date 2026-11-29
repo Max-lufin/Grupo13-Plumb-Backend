@@ -1,4 +1,5 @@
 import { ErrorHttp } from '../utils/http.js';
+import { env } from '../config/env.js';
 
 // Traduce los errores de MongoDB a mensajes que una persona entiende.
 // Índice único violado: la clave es el campo del índice.
@@ -35,7 +36,10 @@ export function rutaNoEncontrada(req, res) {
 
 // eslint-disable-next-line no-unused-vars
 export function manejarErrores(error, req, res, next) {
-  let http = error instanceof ErrorHttp ? error : desdeMongo(error);
+  const pg = error.code === '23505' ? new ErrorHttp(409, 'CONFLICTO', 'Ya existe un registro con esos datos.')
+    : error.code === '23503' ? new ErrorHttp(409, 'CONFLICTO', 'El registro tiene referencias asociadas.')
+    : ['23514','23502','22001','22007'].includes(error.code) ? new ErrorHttp(400, 'VALIDACION', 'Los datos no cumplen las restricciones.') : null;
+  let http = error instanceof ErrorHttp ? error : pg ?? desdeMongo(error);
 
   if (!http && error.type === 'entity.parse.failed') {
     http = new ErrorHttp(400, 'JSON_INVALIDO', 'El cuerpo de la petición no es un JSON válido.');
@@ -52,5 +56,10 @@ export function manejarErrores(error, req, res, next) {
 
   const cuerpo = { codigo: http.codigo, mensaje: http.message };
   if (http.detalles) cuerpo.detalles = http.detalles;
+  if (env.produccion && http.status >= 500) {
+    cuerpo.codigo = 'ERROR_INTERNO';
+    cuerpo.mensaje = 'Algo falló de nuestro lado. Intenta de nuevo en un momento.';
+    delete cuerpo.detalles;
+  }
   res.status(http.status).json({ ok: false, error: cuerpo });
 }

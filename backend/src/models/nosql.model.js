@@ -102,7 +102,7 @@ export const Nosql = {
       const [total, ejemplo, indices] = await Promise.all([
         col.countDocuments(), col.findOne(c.ejemplo, { promoteValues: false }), col.indexes(),
       ]);
-      if (ejemplo?.contrasena) ejemplo.contrasena = 'scrypt$…$… (hash con sal)';
+      if (ejemplo) delete ejemplo.contrasena;
       return {
         nombre: c.nombre, origen: c.origen, resuelve: c.resuelve, total,
         ejemplo: ejemplo ? aMongosh(ejemplo) : null,
