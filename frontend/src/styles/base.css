@@ -116,13 +116,13 @@ pre {
   transition: background-color 0.15s, color 0.15s;
 }
 
-.boton:hover {
+.boton:not(:disabled):hover {
   background: #121a5c;
 }
 
 .boton:disabled {
   opacity: 0.55;
-  cursor: progress;
+  cursor: not-allowed;
 }
 
 .boton--secundario {
@@ -130,7 +130,7 @@ pre {
   color: var(--tinta);
 }
 
-.boton--secundario:hover {
+.boton--secundario:not(:disabled):hover {
   background: var(--canario-claro);
 }
 
@@ -140,7 +140,7 @@ pre {
   color: var(--folio);
 }
 
-.boton--peligro:hover {
+.boton--peligro:not(:disabled):hover {
   background: var(--rosa-claro);
 }
 
@@ -158,7 +158,7 @@ pre {
   text-underline-offset: 0.2em;
 }
 
-.boton--texto:hover {
+.boton--texto:not(:disabled):hover {
   background: var(--canario-claro);
 }
 

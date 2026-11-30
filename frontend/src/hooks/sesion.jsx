@@ -1,56 +1,33 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, configurarSesion } from '../api/cliente.js';
 
-// Sesión de la persona que usa la aplicación: el token que entrega la API al
-// iniciar sesión y sus datos básicos (rut, nombre, roles). Se recuerda en el
-// navegador hasta que vence o la persona cierra la sesión.
-const CLAVE = 'plumb.sesion';
-
-function leer() {
-  try {
-    const guardada = JSON.parse(localStorage.getItem(CLAVE) ?? 'null');
-    // El token es un JWT: su parte central dice cuándo vence.
-    const exp = guardada && JSON.parse(atob(guardada.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp;
-    return exp && exp * 1000 > Date.now() ? guardada : null;
-  } catch {
-    return null;
-  }
-}
-
-function guardar(sesion) {
-  try {
-    if (sesion) localStorage.setItem(CLAVE, JSON.stringify(sesion));
-    else localStorage.removeItem(CLAVE);
-  } catch {
-    // Navegador sin almacenamiento: la sesión dura solo esta visita.
-  }
-}
-
 const Contexto = createContext(null);
 
 export function ProveedorSesion({ children }) {
-  const [sesion, setSesion] = useState(leer);
+  const [sesion, setSesion] = useState(null);
   const [vencida, setVencida] = useState(false);
 
-  const cerrar = useCallback(() => { guardar(null); setSesion(null); }, []);
+  const cerrar = useCallback(async () => {
+    await api.cerrarSesion();
+    setSesion(null);
+  }, []);
 
-  // El token se fija antes de pintar, así ninguna petición sale sin él.
-  configurarSesion(sesion?.token ?? null, () => { guardar(null); setSesion(null); setVencida(true); });
+  configurarSesion(() => { setSesion(null); setVencida(true); });
 
   const iniciar = useCallback(async (email, contrasena) => {
     const r = await api.iniciarSesion({ email, contrasena });
-    const nueva = { token: r.data.token, usuario: r.data.usuario };
-    configurarSesion(nueva.token);
-    guardar(nueva);
-    setSesion(nueva);
+    setSesion({ usuario: r.data.usuario });
     setVencida(false);
-    return nueva.usuario;
+    return r.data.usuario;
   }, []);
 
   useEffect(() => {
-    const alCambiar = (e) => { if (e.key === CLAVE) setSesion(leer()); };
-    window.addEventListener('storage', alCambiar);
-    return () => window.removeEventListener('storage', alCambiar);
+    // Borra credenciales persistidas por versiones anteriores.
+    try { localStorage.removeItem('plumb.sesion'); } catch { /* almacenamiento deshabilitado */ }
+    const controller = new AbortController();
+    api.sesionActual(controller.signal).then((r) => setSesion({ usuario: r.data }))
+      .catch(() => {});
+    return () => controller.abort();
   }, []);
 
   const valor = useMemo(() => {

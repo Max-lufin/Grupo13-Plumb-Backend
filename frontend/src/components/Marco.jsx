@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { api, URL_API } from '../api/cliente.js';
 import { useSesion } from '../hooks/sesion.jsx';
 import { nombreCorto } from '../utils/formato.js';
 import { Logo } from './Piezas.jsx';
@@ -11,8 +10,6 @@ function enlacesPara({ usuario, esAdmin }) {
     { a: '/catalogo', texto: 'Buscar maestro' },
     usuario && (usuario.roles.includes('cliente') || usuario.roles.includes('maestro')) && { a: '/solicitudes', texto: 'Mis solicitudes' },
     esAdmin && { a: '/admin', texto: 'Administración' },
-    { a: '/consultas', texto: 'Consultas' },
-    { a: '/nosql', texto: 'Modelo NoSQL' },
   ].filter(Boolean);
 }
 
@@ -56,25 +53,6 @@ function MenuCuenta() {
         </button>
       </div>
     </details>
-  );
-}
-
-function EstadoBaseDeDatos() {
-  const [salud, setSalud] = useState(null);
-  const [falla, setFalla] = useState(false);
-
-  useEffect(() => {
-    api.salud().then((r) => setSalud(r.data)).catch(() => setFalla(true));
-  }, []);
-
-  if (falla) return <p className="pie__bd pie__bd--caida">Sin conexión con la base de datos.</p>;
-  if (!salud) return <p className="pie__bd">Comprobando la base de datos…</p>;
-  return (
-    <p className="pie__bd">
-      <span className="pie__luz" aria-hidden="true" />
-      Conectado a {salud.bd.motor} ({salud.bd.alojamiento}), respuesta en {Math.max(1, Math.round(salud.bd.latenciaMs))} ms.
-      {' '}{salud.documentos.maestros} maestros y {salud.documentos.solicitudes} solicitudes registradas.
-    </p>
   );
 }
 
@@ -127,11 +105,9 @@ export default function Marco() {
 
       <footer className="pie">
         <div className="contenedor pie__fila">
-          <EstadoBaseDeDatos />
           <p className="pie__creditos">
             Plumb es el proyecto del Grupo 13 para ICI324 Bases de Datos y Programación Web,
             Universidad de Valparaíso, 2026. Vicente Fernández, Maximiliano Sepúlveda y Vicente Cid.
-            {' '}<a href={URL_API}>Ver la API</a>.
           </p>
         </div>
       </footer>

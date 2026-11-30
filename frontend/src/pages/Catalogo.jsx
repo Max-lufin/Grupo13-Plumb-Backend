@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../api/cliente.js';
-import BloqueSQL from '../components/BloqueSQL.jsx';
-import { CajaError, Cargando, Dialogo, Disponibilidad, Reputacion } from '../components/Piezas.jsx';
+import { CajaError, Cargando, Disponibilidad, Reputacion } from '../components/Piezas.jsx';
 import { useAngosto, useTitulo } from '../hooks/usePagina.js';
 import { usePeticion } from '../hooks/usePeticion.js';
 import { clp, plural } from '../utils/formato.js';
@@ -16,39 +15,10 @@ const TARIFAS = [
 const NOTAS = [['', 'Cualquiera'], ['3', '3 o más'], ['4', '4 o más'], ['4.5', '4,5 o más']];
 const EXPERIENCIA = [['', 'Cualquiera'], ['1', '1 año o más'], ['3', '3 años o más'], ['5', '5 años o más'], ['10', '10 años o más']];
 
-function VerConsulta({ abierto, alCerrar, meta }) {
-  const consulta = usePeticion((s) => (abierto ? api.consulta(3, s) : Promise.resolve({ data: null })), [abierto]);
-  const filtros = meta?.filtros ?? {};
-  const usados = [
-    ['región', filtros.region], ['oficio', filtros.oficio], ['tarifa máx.', filtros.tarifaMax],
-    ['calificación mín.', filtros.calificacionMin], ['disponible', filtros.disponible], ['experiencia mín.', filtros.experienciaMin],
-  ];
-  return (
-    <Dialogo abierto={abierto} alCerrar={alCerrar} titulo="Consulta 3: catálogo con filtros" ancho={820}>
-      <p className="dialogo__texto">
-        Es una búsqueda sobre la colección <code>usuarios</code>. Cada filtro opcional solo se agrega al documento
-        de filtro si lo usas, y el índice <code>ix_catalogo</code> resuelve región y oficio sin recorrer toda la colección.
-      </p>
-      {consulta.datos && <BloqueSQL sql={consulta.datos.mql} lenguaje="mql" titulo="MQL de la consulta 3" />}
-      <h3 className="dialogo__subtitulo">Filtros de esta búsqueda</h3>
-      <dl className="parametros">
-        {usados.map(([nombre, valor]) => (
-          <div key={nombre}>
-            <dt>{nombre}</dt>
-            <dd>{valor === undefined ? <span className="parametros__nulo">sin usar</span> : String(valor)}</dd>
-          </div>
-        ))}
-      </dl>
-      <Link to="/consultas?n=3" className="boton boton--secundario boton--chico">Abrir en el laboratorio de consultas</Link>
-    </Dialogo>
-  );
-}
-
 export default function Catalogo() {
   const [params, setParams] = useSearchParams();
   const [regiones, setRegiones] = useState([]);
   const [oficios, setOficios] = useState([]);
-  const [verConsulta, setVerConsulta] = useState(false);
 
   const filtros = Object.fromEntries(['region', 'oficio', ...OPCIONALES].map((k) => [k, params.get(k) ?? '']));
   const listos = filtros.region && filtros.oficio;
@@ -215,10 +185,7 @@ export default function Catalogo() {
                     : `${plural(resultado.datos.length, 'maestro cumple', 'maestros cumplen')} tu búsqueda`}
                 </h2>
                 <p className="resultados__contexto">
-                  {oficioActual?.nombre} en {regionActual?.nombre}.{' '}
-                  <button type="button" className="enlace-sql" onClick={() => setVerConsulta(true)}>
-                    Consulta 3, respondió en {Math.max(1, Math.round(resultado.meta.ms))} ms. Ver la consulta
-                  </button>
+                  {oficioActual?.nombre} en {regionActual?.nombre}.
                 </p>
               </div>
 
@@ -259,7 +226,6 @@ export default function Catalogo() {
         </section>
       </div>
 
-      <VerConsulta abierto={verConsulta} alCerrar={() => setVerConsulta(false)} meta={resultado.meta} />
     </div>
   );
 }
