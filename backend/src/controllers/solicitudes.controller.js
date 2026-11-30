@@ -1,3 +1,4 @@
+import { notificarSolicitud } from '../services/push.js';
 import { Calificacion } from '../models/calificacion.model.js';
 import { Solicitud } from '../models/solicitud.model.js';
 import { tieneRol } from '../middlewares/sesion.js';
@@ -31,6 +32,7 @@ export async function detalle(req, res) {
 export async function crear(req, res) {
   const datos = validar(esquemas.solicitudNueva, { ...req.body, rut_cliente: req.usuario.rut });
   const solicitud = await Solicitud.crear(datos);
+  await notificarSolicitud(solicitud, datos).catch(() => console.warn('No se pudieron entregar los avisos push.'));
   res.status(201).location(`/api/v1/solicitudes/${solicitud.id_solicitud}`).json(ok(solicitud));
 }
 

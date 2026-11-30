@@ -6,18 +6,20 @@ Modelo de documentos de Plumb en MongoDB (Etapa II). Las 7 tablas del modelo rel
 |---|---|
 | `esquema.cjs` | Las 4 colecciones: validador `$jsonSchema` (y `$expr`) e índices de cada una |
 | `datos/*.json` | Datos de prueba en Extended JSON; los carga `npm run db:init` |
-| `ejemplos/*.json` | Un documento por colección, legible (la contraseña va enmascarada) |
+| `ejemplos/*.json` | Un documento por colección, sin material de autenticación |
 
 ## Cargar la base
 
 ```bash
 cd backend
 docker compose up -d        # MongoDB 8 local como replica set (las transacciones lo necesitan)
-cp .env.example .env        # MONGODB_URI local o la URI de Atlas
+cp .env.example .env        # configurar las dos bases locales
 npm run db:init             # crea colecciones, validadores e índices, e inserta los datos
 ```
 
-Las 13 consultas de la Etapa I, convertidas a MQL, se ejecutan desde la pantalla **Consultas** (`/consultas`) o con `POST /api/v1/consultas/:numero/ejecuciones`. Su texto está en `backend/src/models/consulta.model.js`.
+Las 13 consultas de la Etapa I, convertidas a MQL, se ejecutan con sesión de administrador mediante `POST /api/v1/consultas/:numero/ejecuciones`. Su texto está en `backend/src/models/consulta.model.js`.
+
+Para instalaciones existentes, ejecutar `node scripts/cloud-init.js` desde `backend`: actualiza validadores y elimina los hashes antiguos de MongoDB. El inicio de sesión usa PostgreSQL.
 
 ## 1. Consultas que guían el modelo
 

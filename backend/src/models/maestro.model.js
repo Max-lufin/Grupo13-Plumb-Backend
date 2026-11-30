@@ -1,3 +1,4 @@
+import { guardarUsuario, sql } from '../config/postgres.js';
 import { coleccion, enTransaccion } from '../config/mongo.js';
 import { conflicto, reglaDeNegocio } from '../utils/http.js';
 import { regionPorNumero } from './region.model.js';
@@ -120,16 +121,35 @@ export const Maestro = {
       descripcion: d.descripcion ?? null, reputacion: { promedio: 0, total: 0, suma: 0 }, resenas_recientes: [],
     };
     const usuarios = await coleccion('usuarios');
-    const existente = await usuarios.findOne({ _id: d.rut_maestro }, { projection: { roles: 1 } });
+    const existente = await usuarios.findOne({ _id: d.rut_maestro });
     if (existente?.roles.includes('maestro')) throw conflicto('Ya existe un maestro con ese RUT.');
     if (existente) {
-      await usuarios.updateOne({ _id: d.rut_maestro }, { $set: { maestro: perfil, telefono: d.telefono }, $addToSet: { roles: 'maestro' } });
+      const u = await usuarios.findOneAndUpdate({ _id: d.rut_maestro, roles: { $ne: 'maestro' } },
+        { $set: { maestro: perfil, telefono: d.telefono }, $addToSet: { roles: 'maestro' } },
+        { returnDocument: 'after' });
+      if (!u) throw conflicto('El perfil cambió mientras tanto.');
+      try {
+        await guardarUsuario(u);
+      } catch (error) {
+        const restaurar = { $unset: { maestro: '' }, $pull: { roles: 'maestro' } };
+        if ('telefono' in existente) restaurar.$set = { telefono: existente.telefono };
+        else restaurar.$unset.telefono = '';
+        await usuarios.updateOne({ _id: u._id }, restaurar);
+        throw error;
+      }
     } else {
-      await usuarios.insertOne({
+      const doc = {
         _id: d.rut_maestro, nombre: d.nombre, email: d.email, telefono: d.telefono,
-        fecha_nacimiento: aFecha(d.fecha_nacimiento), contrasena: await Usuario.hashContrasena(d.contrasena),
-        roles: ['maestro'], fecha_registro: new Date(), maestro: perfil,
-      });
+        fecha_nacimiento: aFecha(d.fecha_nacimiento), roles: ['maestro'], fecha_registro: new Date(), maestro: perfil,
+      };
+      const hash = await Usuario.hashContrasena(d.contrasena);
+      await usuarios.insertOne(doc);
+      try {
+        await guardarUsuario(doc, hash);
+      } catch (error) {
+        await usuarios.deleteOne({ _id: doc._id });
+        throw error;
+      }
     }
     return { rut_maestro: d.rut_maestro, nombre: d.nombre, id_oficio: oficio._id, id_region: region.numero };
   },
@@ -145,11 +165,13 @@ export const Maestro = {
       'maestro.experiencia_anios': d.experiencia_anios, 'maestro.disponible': d.disponible,
       'maestro.descripcion': d.descripcion ?? null,
     };
-    if (d.contrasena) cambios.contrasena = await Usuario.hashContrasena(d.contrasena);
+    const hash = d.contrasena ? await Usuario.hashContrasena(d.contrasena) : null;
     return enTransaccion(async (db, session) => {
       const r = await db.collection('usuarios').updateOne({ _id: rut, roles: 'maestro' }, { $set: cambios }, { session });
       if (!r.matchedCount) return null;
       await db.collection('solicitudes').updateMany({ 'maestro._id': rut }, { $set: { 'maestro.nombre': d.nombre } }, { session });
+      await sql(`UPDATE usuarios SET nombre=$2,email=$3,telefono=$4,fecha_nacimiento=$5,
+        contrasena=COALESCE($6,contrasena) WHERE rut=$1`, [rut,d.nombre,d.email,d.telefono,d.fecha_nacimiento,hash]);
       return { rut_maestro: rut, nombre: d.nombre };
     });
   },
@@ -176,6 +198,8 @@ export const Maestro = {
     // Si la persona también es cliente, se le quita solo el perfil de maestro.
     if (u.roles.length > 1) await usuarios.updateOne({ _id: rut }, { $unset: { maestro: '' }, $pull: { roles: 'maestro' } });
     else await usuarios.deleteOne({ _id: rut });
+    if (u.roles.length > 1) await sql("UPDATE usuarios SET roles=array_remove(roles,'maestro') WHERE rut=$1", [rut]);
+    else await sql('DELETE FROM usuarios WHERE rut=$1', [rut]);
     return { rut_maestro: rut, nombre: u.nombre };
   },
 };

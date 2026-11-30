@@ -9,7 +9,7 @@
     "$numberLong": "642643200000"
    }
   },
-  "contrasena": "scrypt$JNWIlcrzMG8+2vHbD7qqJg==$BTGSrvWrl1o1gEYApMVOos40jFFQX0T4H8SxGRDkC+M=",
+
   "roles": [
    "administrador"
   ],
@@ -29,7 +29,7 @@
     "$numberLong": "316656000000"
    }
   },
-  "contrasena": "scrypt$/bDKUQa1xkzi67hIHQydBg==$1s5uWvMCh+Stwk4LEwCA/EhYujKUEtTBPbklbUS5dvo=",
+
   "roles": [
    "cliente"
   ],
@@ -49,7 +49,7 @@
     "$numberLong": "735955200000"
    }
   },
-  "contrasena": "scrypt$GP136i25ASDTsa3+i2l3/w==$n0anjkEQXpVhIgyOKMxGXZLNWwiEUAm7F1lieqPwOM0=",
+
   "roles": [
    "cliente"
   ],
@@ -69,7 +69,7 @@
     "$numberLong": "623808000000"
    }
   },
-  "contrasena": "scrypt$KO8Cz2UAIVxJPurMVyCEaA==$kghd9zw+Tu7RQpsJZgSDgAAt+row83u2lddVhxWkiA0=",
+
   "roles": [
    "cliente"
   ],
@@ -89,7 +89,7 @@
     "$numberLong": "343699200000"
    }
   },
-  "contrasena": "scrypt$44G6INYuRH2hmnDqKEokTg==$5yaoJRHGSNGm/GuBzQwl9eyVQ5DIFgFPAurQFOZFIqc=",
+
   "roles": [
    "cliente"
   ],
@@ -109,7 +109,7 @@
     "$numberLong": "909100800000"
    }
   },
-  "contrasena": "scrypt$jjVv4kNwzpTzEHm2pZaW5A==$8B5NXUP8flgAG+adnZ7QMuuGox9E4rJHf2rV4muSNC0=",
+
   "roles": [
    "cliente"
   ],
@@ -129,7 +129,7 @@
     "$numberLong": "133488000000"
    }
   },
-  "contrasena": "scrypt$68ZncFOokMqciMvjO/b+SA==$ig1Zj+b7VF+KToNaJ1moe0qwhU982ebDlD4u3DGi0no=",
+
   "roles": [
    "cliente"
   ],
@@ -149,7 +149,7 @@
     "$numberLong": "554947200000"
    }
   },
-  "contrasena": "scrypt$9/YsMFLiJvSa6d3F87NsrQ==$E7uIFEUYiFfvn7b4E5jiXFkOb5FDHupU51agGdf8tgE=",
+
   "roles": [
    "cliente"
   ],
@@ -169,7 +169,7 @@
     "$numberLong": "674697600000"
    }
   },
-  "contrasena": "scrypt$0k+l+FJ45aUCeVSFpdBqJA==$ElxTXjA1nIWfwACVaPflepacAOSK56HGCO6ovTtMkig=",
+
   "roles": [
    "cliente"
   ],
@@ -189,7 +189,7 @@
     "$numberLong": "804297600000"
    }
   },
-  "contrasena": "scrypt$qQFDXS2ySsdNFodFdKSNxw==$CTFs+oz0PzWqiq0t834ZSY5wgfCboQ9NGW7PJqC0taE=",
+
   "roles": [
    "cliente"
   ],
@@ -209,7 +209,7 @@
     "$numberLong": "216172800000"
    }
   },
-  "contrasena": "scrypt$Jx6DYHfxsi8veuvaRTrABg==$EMxTT+2EH0eoxBOw2JrbhqkVmbt6awwgzdbDrVFRZ/A=",
+
   "roles": [
    "cliente"
   ],
@@ -229,7 +229,7 @@
     "$numberLong": "876787200000"
    }
   },
-  "contrasena": "scrypt$fLFA5EwFa6OrLdoYm7AAtA==$UjIvcGbnn8UMK8MxbBkXvgy6bTi0fyU9Y/dJrLPbq4I=",
+
   "roles": [
    "cliente"
   ],
@@ -249,7 +249,7 @@
     "$numberLong": "20131200000"
    }
   },
-  "contrasena": "scrypt$rKEgJPhGTDD9ijQaIyfHLQ==$i3pUEpAdRgZu3Ii/4YI06SR1v1o1G3Uo2uv3SQ5B/F4=",
+
   "roles": [
    "cliente"
   ],
@@ -269,7 +269,7 @@
     "$numberLong": "947376000000"
    }
   },
-  "contrasena": "scrypt$EMtwFmHbCBdbTSPU0Jzu1A==$H3O3R03rUlHUMXD8/ToJXgMIAGTMuEE++aUGPTANwJw=",
+
   "roles": [
    "cliente"
   ],
@@ -289,7 +289,7 @@
     "$numberLong": "-168739200000"
    }
   },
-  "contrasena": "scrypt$Vs0Wxi9FUEAZZe58xQXGGg==$RYu0GFlkDK1uEOqNL+emaQbNW7ih/pNbhPya8WSOSzw=",
+
   "roles": [
    "cliente"
   ],
@@ -309,7 +309,7 @@
     "$numberLong": "658108800000"
    }
   },
-  "contrasena": "scrypt$qdLujMyH8v1/Q1h9hKEHCw==$mZ410P/3XfYId3P+nRgZB1HlzOdQZV43ijf9JGOLeiU=",
+
   "roles": [
    "cliente"
   ],
@@ -329,7 +329,7 @@
     "$numberLong": "478656000000"
    }
   },
-  "contrasena": "scrypt$s8yPo7j5ai0oD8cBW6szMA==$h2BeT/SieOiI9G/rLrCXkA4zZLdbc9Lw/h0MrLI4b9g=",
+
   "roles": [
    "cliente"
   ],
@@ -349,7 +349,7 @@
     "$numberLong": "743817600000"
    }
   },
-  "contrasena": "scrypt$z93fFMOoLGMT/niGOCIMnw==$Es3pXVuV9+IbP3ER43EacYsogJnN/qnNQPLc6ZHx8hA=",
+
   "roles": [
    "maestro"
   ],
@@ -420,7 +420,7 @@
     "$numberLong": "378172800000"
    }
   },
-  "contrasena": "scrypt$dZVmxQA/H1/+x+05vuNejA==$cd12eUPrTwb7K73z56fIfx7TMBMCItwpmMN49IXsKXw=",
+
   "roles": [
    "maestro"
   ],
@@ -475,7 +475,7 @@
     "$numberLong": "664156800000"
    }
   },
-  "contrasena": "scrypt$UzQrGRxtr2IFEtAtLL/dxw==$BgN/PcSDh6Lx2pUxJK0/WQ2tPoCOYaYqByqjZAE+gtk=",
+
   "roles": [
    "maestro"
   ],
@@ -546,7 +546,7 @@
     "$numberLong": "214099200000"
    }
   },
-  "contrasena": "scrypt$gnbZXKq0N7H9/AwsA6+jFQ==$X/p8YnEixsy5p5xxCE4R7/subZyMeHFkbxEKWqEp3j0=",
+
   "roles": [
    "maestro"
   ],
@@ -617,7 +617,7 @@
     "$numberLong": "790560000000"
    }
   },
-  "contrasena": "scrypt$x8qhYh7asjbOU3ckl7iBYg==$WqJKkBfxYc/Mb2e0xtedAosWUytx7XyqngfI+rX9ncU=",
+
   "roles": [
    "maestro"
   ],
@@ -688,7 +688,7 @@
     "$numberLong": "772675200000"
    }
   },
-  "contrasena": "scrypt$tpZoqHKROmnwdLFwDD/Feg==$dTiR1aAGSuQJMQN47kWA5/aBiliMS5YxIOQCLym+y8g=",
+
   "roles": [
    "maestro"
   ],
@@ -743,7 +743,7 @@
     "$numberLong": "-168307200000"
    }
   },
-  "contrasena": "scrypt$QX/Z0YXEekieHDGmg+6Z5w==$BrDhrgfQ3rYFAeiZRJNIroF8F1gdrtTIjcmpOi52asg=",
+
   "roles": [
    "maestro"
   ],
@@ -814,7 +814,7 @@
     "$numberLong": "323481600000"
    }
   },
-  "contrasena": "scrypt$8XMxDtbJVtBtsIbkMZnWTw==$YMP7SjN3PPBAv8T9QBOlmBshklvo7JnRH0uUHGGaOLo=",
+
   "roles": [
    "maestro"
   ],
@@ -915,7 +915,7 @@
     "$numberLong": "192326400000"
    }
   },
-  "contrasena": "scrypt$kkl7ddujr5NvDljvaC3pxA==$IREJN9ZNiKT+xEdDG4BOCxFM79/c/+1BNVd8QITdPgo=",
+
   "roles": [
    "maestro"
   ],
@@ -970,7 +970,7 @@
     "$numberLong": "-5875200000"
    }
   },
-  "contrasena": "scrypt$MWrrC3Alxhm9IOlm+RPphw==$wOKfotpyFbY/7IfmY7vthxR9QcO1VeTKCHisKJNrQjE=",
+
   "roles": [
    "maestro"
   ],
@@ -1025,7 +1025,7 @@
     "$numberLong": "881366400000"
    }
   },
-  "contrasena": "scrypt$XbiE+Pm9SRD7w9MPPQQzkw==$ax/HmpNkmIhCqLi10pdUhWBcusuoASi4gLLKnXMT3tI=",
+
   "roles": [
    "maestro"
   ],
@@ -1080,7 +1080,7 @@
     "$numberLong": "321926400000"
    }
   },
-  "contrasena": "scrypt$ISbCIMRA4sychYnXLO4eYw==$HK+4AY8dPfgxpQ31XVF6YWW67Dt4kh7OHTFjMeUreVs=",
+
   "roles": [
    "maestro"
   ],
@@ -1181,7 +1181,7 @@
     "$numberLong": "925171200000"
    }
   },
-  "contrasena": "scrypt$oAabJJ4OEsdpSxDEevAksw==$9PkqKcAWTjZxtpZQXdi2eWlUCJSatfxHLx5JOMShvvw=",
+
   "roles": [
    "maestro"
   ],
@@ -1267,7 +1267,7 @@
     "$numberLong": "-43372800000"
    }
   },
-  "contrasena": "scrypt$0z4x4i3ox61ywn+mUUXQJQ==$4xR/quNei6bVar/TtCYVrXnsi4TEcyBdAAC2gtN9sM4=",
+
   "roles": [
    "maestro"
   ],
@@ -1383,7 +1383,7 @@
     "$numberLong": "412128000000"
    }
   },
-  "contrasena": "scrypt$9jBK/u7D/yxR1tSVzhNT6Q==$XGF7Sga/V3Wsy9bWSyvmYmCK+QUkPtBd749XLsXAZg0=",
+
   "roles": [
    "maestro"
   ],
@@ -1484,7 +1484,7 @@
     "$numberLong": "391046400000"
    }
   },
-  "contrasena": "scrypt$SIc8I9P/cBle2BYb0FplRA==$4wggyx+n8K83xzJsxqGPte3dyakzF5fbApBj6S2mlkA=",
+
   "roles": [
    "maestro"
   ],
@@ -1585,7 +1585,7 @@
     "$numberLong": "70588800000"
    }
   },
-  "contrasena": "scrypt$dnQi/1dCFPX+TsCUTeiRBw==$sOPrfRSivJ8x0yi6uZYB8G9AwKo/JmvDS8Szg0jK3eI=",
+
   "roles": [
    "maestro"
   ],
@@ -1656,7 +1656,7 @@
     "$numberLong": "-127872000000"
    }
   },
-  "contrasena": "scrypt$42AN+jVutBQOb6aCt8tHeg==$mq1nu20UQkJDPIHC6cCqumffO4g+R7pcsjx3xEDdf98=",
+
   "roles": [
    "maestro"
   ],
@@ -1711,7 +1711,7 @@
     "$numberLong": "165110400000"
    }
   },
-  "contrasena": "scrypt$aV3RRtL7LJlxBB8CUXFCEQ==$vYgLoWR9LsevuCargexvQF8qLGITMi+DtcyOGcb/oFA=",
+
   "roles": [
    "maestro"
   ],
@@ -1766,7 +1766,7 @@
     "$numberLong": "115776000000"
    }
   },
-  "contrasena": "scrypt$pLLBxDUxdW3BkZ0owGhTEA==$TRVrVK3HgHAKqKOMINbIB1KNVMKIXkd8Vk5SZ/6Sizg=",
+
   "roles": [
    "maestro"
   ],
@@ -1852,7 +1852,7 @@
     "$numberLong": "825984000000"
    }
   },
-  "contrasena": "scrypt$uFDB5cwkQMO1odNUY5qXZw==$pRUubOn8uYe8el0UXD/PSPj7nSpJnWpfn9a7BTNcYrM=",
+
   "roles": [
    "maestro"
   ],
@@ -1923,7 +1923,7 @@
     "$numberLong": "162345600000"
    }
   },
-  "contrasena": "scrypt$ZSTtRUXtJPPonSlrf5xO9w==$rNxYyy8k2JYx6yP96XNCe37L2I6gixfWnDRo4TJCztg=",
+
   "roles": [
    "maestro"
   ],
@@ -1994,7 +1994,7 @@
     "$numberLong": "120268800000"
    }
   },
-  "contrasena": "scrypt$yHUGt+xnO6Fhi4hKx4lkQw==$GVAUxA5zTvfhzhadLTrbvj3ObXBfpUukA5S4xahVOt8=",
+
   "roles": [
    "maestro"
   ],
@@ -2080,7 +2080,7 @@
     "$numberLong": "-90374400000"
    }
   },
-  "contrasena": "scrypt$gd+tdhudA5NFR470Re3Jrg==$VeZvz+a6BvCEKJyX2VpxPZxEkrU/oqtZK3oaAsVjIPs=",
+
   "roles": [
    "maestro"
   ],
@@ -2166,7 +2166,7 @@
     "$numberLong": "594864000000"
    }
   },
-  "contrasena": "scrypt$X53hgs2AiBopb+2Ma+5Qwg==$R2TmiXDXfHPZrzwxOcoKFyH6yTnlSCoN6lg94/Ea1cs=",
+
   "roles": [
    "maestro"
   ],
@@ -2267,7 +2267,7 @@
     "$numberLong": "-71798400000"
    }
   },
-  "contrasena": "scrypt$SqktvEOm2bZzlprI3TrNrA==$jO6W+I4fcEXsRwHfgY13EoRT16tYy9cST5zhLK1sS/4=",
+
   "roles": [
    "maestro"
   ],
@@ -2353,7 +2353,7 @@
     "$numberLong": "641001600000"
    }
   },
-  "contrasena": "scrypt$AscTLVsmZaAZODfa4z+gPw==$3A7fsJSnwvJJqw9Rf5TPU0+kCj/vCEnJDrw+4UemfT8=",
+
   "roles": [
    "maestro"
   ],
@@ -2454,7 +2454,7 @@
     "$numberLong": "378950400000"
    }
   },
-  "contrasena": "scrypt$85Y2aJVSMZhKgXaBNnoD8g==$63HLuieLuzAcC5Ta1qEIjozK4d8giCbUoOtqkxyTt1M=",
+
   "roles": [
    "maestro"
   ],
@@ -2509,7 +2509,7 @@
     "$numberLong": "413164800000"
    }
   },
-  "contrasena": "scrypt$YHahwRcCjf/SUhkyIjyhJg==$G8KycH/S+uvPwf69wHmerfEHGS7h4fMIr+IATrOCkSY=",
+
   "roles": [
    "maestro"
   ],
@@ -2564,7 +2564,7 @@
     "$numberLong": "167529600000"
    }
   },
-  "contrasena": "scrypt$ReZe/rp/POl2Pvn7i8b1LQ==$knKbywq/BVAp1CnVZHoKB4rNCQWjsdQ4zax3AU9Tx4w=",
+
   "roles": [
    "maestro"
   ],
@@ -2635,7 +2635,7 @@
     "$numberLong": "534384000000"
    }
   },
-  "contrasena": "scrypt$zIPYC1T7YakE3r3ouJVuJQ==$MeYWcFie+1MSlCYMYquNrcU9jRWo1jNSqgNTnLrWmPs=",
+
   "roles": [
    "maestro"
   ],
@@ -2736,7 +2736,7 @@
     "$numberLong": "496368000000"
    }
   },
-  "contrasena": "scrypt$UqiRWlUT+nYiSm9xDR0H4Q==$tj01BEV0ItnvMjbP6SMzoOSw07dnrktMyVa97pDjM2c=",
+
   "roles": [
    "maestro"
   ],
@@ -2791,7 +2791,7 @@
     "$numberLong": "735091200000"
    }
   },
-  "contrasena": "scrypt$skT1Y8mxD/NM51CGltYlqg==$ddkR/BC0FTQOCTrig0Z4Iiw7TKeMlY635hR6NfJH2ik=",
+
   "roles": [
    "maestro"
   ],
@@ -2877,7 +2877,7 @@
     "$numberLong": "510278400000"
    }
   },
-  "contrasena": "scrypt$nyZk8JO6rYXdL0O2vjfJQA==$/09i/naY+MYjGJpnMQ8SfWw1EdtuAMXZApZlRlgUZNE=",
+
   "roles": [
    "maestro"
   ],
@@ -2932,7 +2932,7 @@
     "$numberLong": "-160963200000"
    }
   },
-  "contrasena": "scrypt$1nmt9Ha8Jpz5VIxwOG8CBw==$BZrqVJJXEAySFHtNG7huTa6RD+WPoMClvbTu256ijnY=",
+
   "roles": [
    "maestro"
   ],
@@ -3033,7 +3033,7 @@
     "$numberLong": "923961600000"
    }
   },
-  "contrasena": "scrypt$yMfEkPcIClsh3c0vdIKqmA==$vMV7hJf7yxWkGsqP3Hd0gLGr+80nXu0FtrqF0D01k9Q=",
+
   "roles": [
    "maestro"
   ],
@@ -3104,7 +3104,7 @@
     "$numberLong": "536457600000"
    }
   },
-  "contrasena": "scrypt$iHZnMj0wMRULkMEi3sKLYw==$/aPNHibdjG3EvL35m6XwkoLnpnIgPj6h/sxrduPGly4=",
+
   "roles": [
    "maestro"
   ],
@@ -3220,7 +3220,7 @@
     "$numberLong": "-81216000000"
    }
   },
-  "contrasena": "scrypt$+Y7veT6W3h/YqHIy9MFfcQ==$NOWfcdCXhkbdPnJWez3sDUephaGtklFYHEv7uj/rLLM=",
+
   "roles": [
    "maestro"
   ],
@@ -3351,7 +3351,7 @@
     "$numberLong": "729820800000"
    }
   },
-  "contrasena": "scrypt$WfesvKyVgCoKnNUDz3otHQ==$29QipH5cQzK7xF1iSmcf5WqfNEadqshfcz0mpzeN42w=",
+
   "roles": [
    "maestro"
   ],
@@ -3452,7 +3452,7 @@
     "$numberLong": "-161654400000"
    }
   },
-  "contrasena": "scrypt$hE2D21Ez8DHAG1Sc4rRExw==$9VxYVm+R0rjl1o8GvV8zpJQ9PFFq2Lm/1+AwVw8s51E=",
+
   "roles": [
    "maestro"
   ],
@@ -3523,7 +3523,7 @@
     "$numberLong": "897436800000"
    }
   },
-  "contrasena": "scrypt$LU1Pie58BcprBePSCraQBQ==$+SeemeH+S5PdvANbtvsbbZAm3kqCDaXyoNwG28491OI=",
+
   "roles": [
    "maestro"
   ],
@@ -3594,7 +3594,7 @@
     "$numberLong": "766972800000"
    }
   },
-  "contrasena": "scrypt$EJwc4HuC2lpuAaXk+VEvzQ==$tiOin4wvo5hDRz3eHB6QjIkiLFPM41L3hGIg6xvbCf8=",
+
   "roles": [
    "maestro"
   ],
@@ -3665,7 +3665,7 @@
     "$numberLong": "660182400000"
    }
   },
-  "contrasena": "scrypt$ZsG/0QbKzgHhjyiTSS5TCw==$G7iBB0ONq/IOS+NFSqw+Txwg+0Xikp9K8lDUILNaxXc=",
+
   "roles": [
    "maestro"
   ],

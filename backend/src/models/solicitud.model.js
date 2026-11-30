@@ -1,3 +1,4 @@
+import { postgres, sql, guardarSolicitud } from '../config/postgres.js';
 import { coleccion, enTransaccion, siguiente } from '../config/mongo.js';
 import { ErrorHttp, conflicto, noEncontrado, reglaDeNegocio } from '../utils/http.js';
 import { TRANSICIONES, aDia, aFecha, hoyISO, primerNombre } from './reglas.js';
@@ -65,15 +66,24 @@ export async function recalcularReputacion(db, rutMaestro, session) {
 
 export const Solicitud = {
   async listar(filtros = {}) {
-    const solicitudes = await coleccion('solicitudes');
-    const lista = await solicitudes.aggregate(pipelineHistorial(filtros)).toArray();
-    return lista.map((s) => ({ ...ficha(s), telefono_maestro: s.telefono_maestro ?? null }));
+    const { rows } = await sql(`SELECT s.*,c.nombre AS cliente,m.nombre AS maestro,
+      CASE WHEN s.estado IN ('Aceptada','Finalizada') THEN m.telefono ELSE NULL END AS telefono_maestro
+      FROM solicitudes s JOIN usuarios c ON c.rut=s.rut_cliente JOIN usuarios m ON m.rut=s.rut_maestro
+      WHERE ($1::text IS NULL OR s.rut_cliente=$1) AND ($2::text IS NULL OR s.rut_maestro=$2)
+      AND ($3::text IS NULL OR s.estado=$3) ORDER BY s.fecha_solicitud DESC LIMIT 200`,
+      [filtros.cliente ?? null,filtros.maestro ?? null,filtros.estado ?? null]);
+    const historial = await coleccion('solicitudes');
+    const notas = await historial.find({ folio: { $in: rows.map(s => s.id_solicitud) } }, { projection: { folio: 1, calificacion: 1 } }).toArray();
+    return rows.map(s => ({ ...s, fecha_servicio: aDia(s.fecha_servicio), puntuacion: notas.find(n => n.folio === s.id_solicitud)?.calificacion?.puntuacion ?? null }));
   },
 
   async buscar(id) {
-    const solicitudes = await coleccion('solicitudes');
-    const s = await solicitudes.findOne({ folio: id });
-    return s ? ficha(s) : null;
+    const { rows: [s] } = await sql(`SELECT s.*,c.nombre AS cliente,m.nombre AS maestro FROM solicitudes s
+      JOIN usuarios c ON c.rut=s.rut_cliente JOIN usuarios m ON m.rut=s.rut_maestro WHERE s.id_solicitud=$1`, [id]);
+    if (!s) return null;
+    const historial = await coleccion('solicitudes');
+    const nota = await historial.findOne({ folio: id }, { projection: { calificacion: 1 } });
+    return { ...s, fecha_servicio: aDia(s.fecha_servicio), puntuacion: nota?.calificacion?.puntuacion ?? null };
   },
 
   // La transacción del sistema: relaciona un cliente y un maestro en una nueva
@@ -84,6 +94,8 @@ export const Solicitud = {
         { campo: 'fecha_servicio', mensaje: 'Elige hoy o una fecha futura.' },
       ]);
     }
+    const { rows } = await sql('SELECT rut,roles FROM usuarios WHERE rut=ANY($1::text[])', [[d.rut_cliente,d.rut_maestro]]);
+    if (!rows.some(u => u.rut === d.rut_cliente && u.roles.includes('cliente')) || !rows.some(u => u.rut === d.rut_maestro && u.roles.includes('maestro'))) throw reglaDeNegocio('Cliente o maestro no existe.');
     const usuarios = await coleccion('usuarios');
     const [cliente, maestro] = await Promise.all([
       usuarios.findOne({ _id: d.rut_cliente, roles: 'cliente' }, { projection: { nombre: 1 } }),
@@ -107,6 +119,7 @@ export const Solicitud = {
         calificacion: null,
       };
       await db.collection('solicitudes').insertOne(doc, { session });
+      await guardarSolicitud(doc);
       return { id_solicitud: doc.folio, estado: doc.estado, fecha_solicitud: doc.fecha_solicitud };
     });
   },
@@ -125,9 +138,43 @@ export const Solicitud = {
       throw reglaDeNegocio(`Una solicitud ${actual.estado.toLowerCase()} no puede pasar a ${nuevo.toLowerCase()}.`);
     }
     const solicitudes = await coleccion('solicitudes');
-    // La condición sobre el estado actual evita pisar un cambio hecho entremedio.
-    const r = await solicitudes.updateOne({ folio: id, estado: actual.estado }, { $set: { estado: nuevo } });
-    if (!r.matchedCount) throw conflicto('La solicitud cambió mientras tanto. Recarga e inténtalo de nuevo.');
+    const conexion = await postgres().connect();
+    let errorConexion;
+    let commitPendiente = false;
+    try {
+      await conexion.query('BEGIN');
+      const { rowCount } = await conexion.query('UPDATE solicitudes SET estado=$1 WHERE id_solicitud=$2 AND estado=$3', [nuevo, id, actual.estado]);
+      if (!rowCount) throw conflicto('La solicitud cambió mientras tanto.');
+      const r = await solicitudes.updateOne({ folio: id, estado: actual.estado }, { $set: { estado: nuevo } });
+      if (!r.matchedCount) throw conflicto('La solicitud cambió mientras tanto. Recarga e inténtalo de nuevo.');
+      commitPendiente = true;
+      await conexion.query('COMMIT');
+    } catch (error) {
+      try {
+        await conexion.query('ROLLBACK');
+      } catch (falloRollback) {
+        errorConexion = falloRollback;
+      }
+      if (!commitPendiente) throw error;
+      errorConexion = error;
+    } finally {
+      conexion.release(errorConexion);
+    }
+    if (errorConexion) {
+      // Un COMMIT puede haberse aplicado aunque se haya perdido su respuesta.
+      // Bloquea la fila antes de compensar para respetar cambios posteriores.
+      const verificacion = await postgres().connect();
+      try {
+        await verificacion.query('BEGIN');
+        const { rows: [fila] } = await verificacion.query('SELECT estado FROM solicitudes WHERE id_solicitud=$1 FOR UPDATE', [id]);
+        if (fila?.estado === actual.estado) {
+          await solicitudes.updateOne({ folio: id, estado: nuevo }, { $set: { estado: actual.estado } });
+        }
+      } finally {
+        try { await verificacion.query('ROLLBACK'); } finally { verificacion.release(); }
+      }
+      throw errorConexion;
+    }
     return { id_solicitud: id, estado: nuevo };
   },
 
@@ -137,6 +184,7 @@ export const Solicitud = {
     return enTransaccion(async (db, session) => {
       const s = await db.collection('solicitudes').findOneAndDelete({ folio: id }, { session });
       if (!s) return null;
+      await sql('DELETE FROM solicitudes WHERE id_solicitud=$1', [id]);
       if (s.calificacion) await recalcularReputacion(db, s.maestro._id, session);
       return { id_solicitud: s.folio, rut_maestro: s.maestro._id, estado: s.estado };
     });
