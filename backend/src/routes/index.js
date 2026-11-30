@@ -1,3 +1,5 @@
+import * as fotos from '../controllers/fotos.controller.js';
+import * as push from '../controllers/push.controller.js';
 import { Router } from 'express';
 import * as clientes from '../controllers/clientes.controller.js';
 import * as consultas from '../controllers/consultas.controller.js';
@@ -17,9 +19,20 @@ const r = Router();
 const admin = exigir('administrador');
 
 r.get('/salud', salud.estado);
+r.get('/fotos/estado', fotos.estado);
+r.get('/push/estado', exigir('maestro'), push.estado);
+r.post('/push/suscripciones', exigir('maestro'), push.guardar);
+r.delete('/push/suscripciones', exigir('maestro'), push.eliminar);
+for (const ruta of ['/solicitudes/:id/fotos','/maestros/:rut/fotos']) {
+  r.get(ruta, ...(ruta.startsWith('/solicitudes') ? [exigir()] : []), fotos.listar);
+  r.post(ruta, exigir(), fotos.preparar);
+  r.post(`${ruta}/confirmacion`, exigir(), fotos.confirmar);
+  r.delete(ruta, exigir(), fotos.eliminar);
+}
 
 // Inicio de sesión
 r.post('/sesiones', sesiones.iniciar);
+r.delete('/sesiones', sesiones.cerrar);
 r.get('/sesiones/actual', exigir(), sesiones.actual);
 
 r.get('/regiones', regiones.listar);
@@ -48,6 +61,8 @@ r.delete('/maestros/:rut', admin, maestros.eliminar);
 r.get('/clientes', admin, clientes.listar);
 r.get('/clientes/:rut', exigir(), clientes.detalle);
 r.post('/clientes', clientes.crear);
+r.put('/clientes/:rut', admin, clientes.actualizar);
+r.delete('/clientes/:rut', admin, clientes.eliminar);
 
 // Caso de uso Transacción: Cliente + Maestro + Solicitud
 r.get('/solicitudes', exigir(), solicitudes.listar);
@@ -58,12 +73,12 @@ r.delete('/solicitudes/:id', admin, solicitudes.eliminar);
 r.post('/solicitudes/:id/calificacion', exigir('cliente'), solicitudes.calificar);
 
 // Laboratorio: las 13 consultas de la Etapa I en MQL y las pruebas de integridad
-r.get('/consultas', consultas.listar);
-r.get('/consultas/:numero', consultas.detalle);
-r.post('/consultas/:numero/ejecuciones', consultas.ejecutar);
-r.post('/pruebas-integridad/:codigo/ejecuciones', consultas.probarIntegridad);
+r.get('/consultas', admin, consultas.listar);
+r.get('/consultas/:numero', admin, consultas.detalle);
+r.post('/consultas/:numero/ejecuciones', admin, consultas.ejecutar);
+r.post('/pruebas-integridad/:codigo/ejecuciones', admin, consultas.probarIntegridad);
 
 // Modelo de documentos: traspaso, colecciones, índices y validadores
-r.get('/nosql', nosql.resumen);
+r.get('/nosql', admin, nosql.resumen);
 
 export default r;

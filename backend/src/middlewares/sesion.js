@@ -1,15 +1,18 @@
+import { Usuario } from '../models/usuario.model.js';
 import { env } from '../config/env.js';
 import { verificarToken } from '../utils/credenciales.js';
 import { ErrorHttp } from '../utils/http.js';
 
-// Lee el token "Authorization: Bearer <token>" si viene. Sin token, la petición
+// Lee la cookie httpOnly. Sin cookie, la petición
 // sigue como visitante; con un token inválido o vencido, responde 401.
-export function leerSesion(req, res, next) {
-  const [tipo, token] = (req.get('authorization') ?? '').split(' ');
+export async function leerSesion(req, res, next) {
+  const token = (req.get('cookie') ?? '').split(';').map((c) => c.trim()).find((c) => c.startsWith('plumb_sesion='))?.slice('plumb_sesion='.length);
   if (!token) return next();
-  const datos = tipo === 'Bearer' ? verificarToken(token, env.sesionSecreto) : null;
+  const datos = verificarToken(token, env.sesionSecreto);
   if (!datos) throw new ErrorHttp(401, 'SESION_INVALIDA', 'Tu sesión venció o no es válida. Vuelve a iniciar sesión.');
-  req.usuario = { rut: datos.sub, nombre: datos.nombre, roles: datos.roles };
+  const usuario = await Usuario.perfil(datos.sub);
+  if (!usuario) throw new ErrorHttp(401, 'SESION_INVALIDA', 'La cuenta ya no existe.');
+  req.usuario = usuario;
   next();
 }
 

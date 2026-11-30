@@ -8,7 +8,6 @@
 // transacción que se aborta, y los cambios de estructura se revierten al final.
 
 import { enTransaccionDePrueba, mongo } from '../config/mongo.js';
-import { hashContrasena } from '../utils/credenciales.js';
 import { digitoVerificador } from '../validators/rut.js';
 import { ErrorHttp, cronometro } from '../utils/http.js';
 import { aMongosh, Pendiente } from '../utils/mongosh.js';
@@ -226,16 +225,16 @@ export const CONSULTAS = [
     endpoint: 'POST /api/v1/clientes',
     conversion: 'INSERT INTO cliente → insertOne en usuarios con el rol cliente',
     modo: 'escritura',
-    porDefecto: { hash: new Pendiente('hash scrypt de la contraseña'), rut: '20345678-6' },
+    porDefecto: { rut: '20345678-6' },
     async preparar(db, session) {
       const rut = await rutLibre(db, '20345678-6', session);
-      return { hash: await hashContrasena('plumb2026'), rut };
+      return { rut };
     },
     pasos: [
-      ({ hash, rut }) => ({
+      ({ rut }) => ({
         coleccion: 'usuarios', metodo: 'insertOne', documento: {
           _id: rut, nombre: 'Tomás Henríquez Salas', email: correoPara(rut, '20345678-6', 'tomas.henriquez@ejemplo.cl'), telefono: '+56987654321',
-          fecha_nacimiento: aFecha('2001-04-22'), contrasena: hash, roles: ['cliente'], fecha_registro: new Date(),
+          fecha_nacimiento: aFecha('2001-04-22'), roles: ['cliente'], fecha_registro: new Date(),
         },
       }),
       ({ rut }) => ({ coleccion: 'usuarios', metodo: 'findOne', filtro: { _id: rut }, proyeccion: { nombre: 1, roles: 1, fecha_nacimiento: 1 }, nota: 'Comprobación' }),
@@ -250,17 +249,17 @@ export const CONSULTAS = [
     endpoint: 'POST /api/v1/maestros',
     conversion: 'INSERT INTO maestro → insertOne en usuarios con el perfil de maestro embebido',
     modo: 'escritura',
-    porDefecto: { hash: new Pendiente('hash scrypt de la contraseña'), oficio: { _id: 4, nombre: 'Pintor' }, rut: '16234567-2' },
+    porDefecto: { oficio: { _id: 4, nombre: 'Pintor' }, rut: '16234567-2' },
     async preparar(db, session) {
       const pintor = await db.collection('oficios').findOne({ _id: 4 }, { session });
       const rut = await rutLibre(db, '16234567-2', session);
-      return { hash: await hashContrasena('plumb2026'), oficio: { _id: pintor?._id ?? 4, nombre: pintor?.nombre ?? 'Pintor' }, rut };
+      return { oficio: { _id: pintor?._id ?? 4, nombre: pintor?.nombre ?? 'Pintor' }, rut };
     },
     pasos: [
-      ({ hash, oficio, rut }) => ({
+      ({ oficio, rut }) => ({
         coleccion: 'usuarios', metodo: 'insertOne', documento: {
           _id: rut, nombre: 'Gabriel Morales Iturra', email: correoPara(rut, '16234567-2', 'gabriel.morales@ejemplo.cl'), telefono: '+56912345678',
-          fecha_nacimiento: aFecha('1990-09-03'), contrasena: hash, roles: ['maestro'], fecha_registro: new Date(),
+          fecha_nacimiento: aFecha('1990-09-03'), roles: ['maestro'], fecha_registro: new Date(),
           maestro: {
             oficio, region: regionPorNumero(6), tarifa_hora: 15000, experiencia_anios: 7, disponible: true,
             descripcion: 'Pintura de interiores y fachadas en Viña.',
@@ -374,7 +373,7 @@ export const PRUEBAS_INTEGRIDAD = [
       const quince = new Date(); quince.setFullYear(quince.getFullYear() - 15);
       return db.collection('usuarios').insertOne({
         _id: '25123456-K', nombre: 'Menor de Edad', email: 'menor@ejemplo.cl', telefono: null, fecha_nacimiento: quince,
-        contrasena: 'scrypt$x$y', roles: ['cliente'], fecha_registro: new Date(),
+        roles: ['cliente'], fecha_registro: new Date(),
       }, { session });
     },
   },
@@ -513,7 +512,7 @@ function textoMql(c, p = {}) {
   }).join(';\n\n');
 }
 
-const publica = ({ pasos, preparar, estructura, porDefecto, ...resto }) => ({ ...resto, sql: ETAPA1[resto.numero], mql: textoMql({ pasos, estructura }, porDefecto) });
+const publica = ({ pasos, preparar, estructura, porDefecto, ...resto }) => ({ ...resto, mql: textoMql({ pasos, estructura }, porDefecto) });
 
 async function ejecutarPasos(c, db, session) {
   const p = c.preparar ? await c.preparar(db, session) : {};

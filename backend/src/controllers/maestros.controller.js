@@ -14,7 +14,7 @@ export async function catalogo(req, res) {
 }
 
 export async function ranking(req, res) {
-  const limite = Math.min(Number(req.query.limite) || 6, 24);
+  const limite = validar(esquemas.limiteRanking, req.query.limite ?? 6);
   res.json(ok(await Maestro.ranking(limite)));
 }
 
